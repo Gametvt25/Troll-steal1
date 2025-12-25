@@ -1,0 +1,94 @@
+-- ===== MODO ULTRA-SEGURO =====
+local ULTRA_COOLDOWN = 7
+local ultraCooldown = false
+
+tpSpawnBtn.MouseButton1Click:Connect(function()
+	if ultraCooldown then
+		tpSpawnBtn.Text = "Modo seguro..."
+		task.wait(1)
+		tpSpawnBtn.Text = "TP a Spawn"
+		return
+	end
+
+	if not savedCFrame then
+		tpSpawnBtn.Text = "No hay Spawn ❌"
+		task.wait(1.2)
+		tpSpawnBtn.Text = "TP a Spawn"
+		return
+	end
+
+	local char = getChar()
+	local hrp = char:FindFirstChild("HumanoidRootPart")
+	local humanoid = char:FindFirstChildOfClass("Humanoid")
+	if not hrp or not humanoid then return end
+
+	-- No llevar objetos (ultra seguro)
+	if #player.Backpack:GetChildren() > 0 then
+		tpSpawnBtn.Text = "Quita objetos 🎒"
+		task.wait(1.5)
+		tpSpawnBtn.Text = "TP a Spawn"
+		return
+	end
+
+	-- Estar COMPLETAMENTE quieto
+	if hrp.AssemblyLinearVelocity.Magnitude > 0.2 then
+		tpSpawnBtn.Text = "Quédate quieto 🧍"
+		task.wait(1.5)
+		tpSpawnBtn.Text = "TP a Spawn"
+		return
+	end
+
+	-- Cooldown
+	ultraCooldown = true
+	task.delay(ULTRA_COOLDOWN, function()
+		ultraCooldown = false
+	end)
+
+	playClick()
+	pop(tpSpawnBtn)
+	screenFade()
+
+	-- Preparación
+	humanoid:ChangeState(Enum.HumanoidStateType.Physics)
+	hrp.Anchored = true
+
+	-- Raycast a suelo
+	local rayParams = RaycastParams.new()
+	rayParams.FilterDescendantsInstances = {char}
+	rayParams.FilterType = Enum.RaycastFilterType.Blacklist
+
+	local origin = savedCFrame.Position + Vector3.new(0, 80, 0)
+	local result = workspace:Raycast(origin, Vector3.new(0, -300, 0), rayParams)
+
+	local targetCFrame
+	if result then
+		targetCFrame = CFrame.new(result.Position + Vector3.new(0, 3, 0))
+	else
+		targetCFrame = savedCFrame + Vector3.new(0, 3, 0)
+	end
+
+	-- === MICRO-TP PROGRESIVO (CLAVE) ===
+	local steps = 12
+	local startPos = hrp.CFrame
+
+	for i = 1, steps do
+		local alpha = i / steps
+		local interp = startPos:Lerp(targetCFrame, alpha)
+		hrp.CFrame = interp
+		task.wait(0.08)
+	end
+
+	-- Reafirmar posición (anti-corrección)
+	for i = 1, 8 do
+		hrp.CFrame = targetCFrame
+		task.wait(0.12)
+	end
+
+	-- Soltar limpio
+	hrp.Anchored = false
+	humanoid:ChangeState(Enum.HumanoidStateType.Running)
+
+	tpSpawnBtn.Text = "TP Seguro ✔"
+	task.wait(1.2)
+	tpSpawnBtn.Text = "TP a Spawn"
+end)
